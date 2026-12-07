@@ -21,12 +21,33 @@ Credit for what I started from:
 - **Sandesh Dhakal**: serving the pages with Django and the status API.
 - **Charleigh Roberts** (me): the test environment (`tests/support`, the
   Django test runner setup).
-- The team also includes Abdul Muiz Shahid and Blen Asgedom. The course's
-  deployment tooling by the instructor is not included here.
+- The course's deployment tooling by the instructor is not included here.
 
 What I added in this copy: the whole simulation (`simulation/`), the scenario
 picker, the results page and PDF report, the admin site, guest, Google and
 developer sign-in, running without Docker, and the tests for all of it.
+
+## Pages I added
+
+John designed the look of the sign-in, round, scores and results pages. On the
+team's version those three simulation pages were mockups with placeholder
+text. This table shows what I built or changed.
+
+| Address | Page | What I did |
+| --- | --- | --- |
+| `/scenarios` | Choose a scenario | **New page.** Pick a scenario and which agents to play against. |
+| `/main` | Your move | Wired John's design to real data: the round, the scenario text, the move box, earlier rounds' scores. |
+| `/main/submitted` | Round scores | Wired John's design to real data: your move, each agent's move, the grader's scores and feedback. Waits while agents are still working. |
+| `/results` | Final results | Wired John's design to real data: averages, scores by round, the rubric breakdown. |
+| `/results/report.pdf` | Report | **New.** The PDF download. |
+| `/auth/dev-login` | Developer sign-in | **New page.** The passcode form. |
+| `/cluster` | Job queue | **New page**, admins only. Live `sinfo`, `squeue` and `sacct` output. |
+| `/admin/` | Admin site | **New.** Django's admin, set up for scenarios, rounds and runs. |
+| `/` | Sign-in | Added the guest, Google and developer options to John's page. |
+
+Behind the pages I also added four shared page parts (`pages/_head.html`,
+`_header.html`, `_popups.html`, `_rail_history.html`) so the header, the
+honest "demo build" label and the popups are written once.
 
 ## What is real and what is a stand-in
 
