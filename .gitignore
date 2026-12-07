@@ -19,3 +19,4 @@ coverage.xml
 
 *.log
 trial.sqlite3
+slurm-spool/

@@ -79,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "simulation.views.build_info",
             ],
         },
     }
@@ -136,11 +137,18 @@ if DEV_LOGIN_CODE and len(DEV_LOGIN_CODE) < 12:
 ADMIN_EMAILS = [email.lower() for email in env_list("DJANGO_ADMIN_EMAILS")]
 
 # ---------- The AI agents ----------
-# "prepared": answers written ahead of time, stored with each scenario round.
-# "slurm":    real models on a GPU cluster. Not written yet (simulation/agents.py).
+# "prepared": the app looks up the answer written for the round. No jobs.
+# "slurm":    each move is a job submitted with sbatch and watched with sacct.
 AGENT_BACKEND = os.environ.get("AGENT_BACKEND", "prepared")
 # How long a prepared answer pretends to take, so the "still thinking" state is real.
 PREPARED_DELAY_SECONDS = float(os.environ.get("PREPARED_DELAY_SECONDS") or "3")
+# Empty: use the stand-in scheduler in fakeslurm/, which runs jobs on this computer.
+# For a real cluster, the command to put in front of sbatch/sacct, e.g. "ssh me@cluster".
+SLURM_COMMAND = os.environ.get("SLURM_COMMAND", "")
+# Where requests, results and job logs go. The stand-in keeps its queue here too.
+SLURM_SPOOL = os.environ.get("SLURM_SPOOL") or BASE_DIR / "slurm-spool"
+# How many jobs the stand-in runs at once. The rest wait in the queue.
+FAKE_SLURM_GPUS = int(os.environ.get("FAKE_SLURM_GPUS") or "2")
 
 # Prints emails to the terminal locally.
 EMAIL_HOST = os.environ.get("DJANGO_EMAIL_HOST", "")

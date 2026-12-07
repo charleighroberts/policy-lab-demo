@@ -1397,3 +1397,15 @@ form.move { margin: 0; }
   box-sizing: border-box;
 }
 .submit--quiet:hover { background: #eef3fb; }
+
+/* Admin's Cluster page: command output, shown as a terminal would. */
+.terminal {
+  margin: 0;
+  padding: 12px 16px;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 6px;
+  font: 13px/1.5 ui-monospace, Consolas, "Courier New", monospace;
+  overflow-x: auto;
+  white-space: pre;
+}

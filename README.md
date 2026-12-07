@@ -34,8 +34,9 @@ developer sign-in, running without Docker, and the tests for all of it.
 | --- | --- |
 | Pages, rounds, scores, results, report | Real |
 | The AI agents' moves | **Prepared answers**, written ahead of time and stored with each scenario round. No AI runs. |
+| The SLURM cluster | **A stand-in** (`fakeslurm/`). Each move is a real job submitted with `sbatch` and watched with `sacct`, but the "cluster" is this computer with two pretend GPUs, and the job returns the prepared answer. |
 | The grader | **A set of rules** (`simulation/grader.py`). It counts whether a move names actions, timing, who is briefed, and what is held back. It cannot judge whether a move is wise. |
-| Models on a GPU cluster through SLURM | **Not written.** `simulation/agents.py` has the interface a real back end would fill in, and says what it would need. |
+| Models on a real GPU cluster | **Not connected.** The app already talks to SLURM's commands, so pointing `SLURM_COMMAND` at a real cluster is the remaining step, plus a real model in `simulation/jobs/agent_move.py`. |
 
 Every page says this under the header.
 
@@ -55,6 +56,31 @@ Open http://127.0.0.1:8000 and press **Try the demo as a guest**.
 
 `serve.py` reads `.env`, brings the database up to date (a SQLite file,
 `db.sqlite3`), and serves the app with Waitress.
+
+## The stand-in SLURM scheduler
+
+SLURM is the program that hands out time on a shared GPU cluster: you submit a
+job, it waits in a queue until a GPU is free, runs, and you ask how it went.
+`fakeslurm/` copies that on one computer so the app's SLURM code has something
+to talk to:
+
+```sh
+python -m fakeslurm sinfo                 # the one pretend node and its GPUs
+python -m fakeslurm sbatch job.py         # "Submitted batch job 1001"
+python -m fakeslurm squeue                # waiting (PD) and running (R) jobs
+python -m fakeslurm sacct                 # every job from the last day
+python -m fakeslurm scancel 1001
+```
+
+- Jobs are real, short processes started from a job script with `#SBATCH` lines.
+- Only as many run at once as there are pretend GPUs (`FAKE_SLURM_GPUS`, 2 by
+  default). The rest wait as `PENDING` and start by themselves when one frees up.
+- It has no background service, so it uses no memory while idle. Its only
+  storage is one small database file and the job logs in `slurm-spool/`, which
+  are cleared after a day.
+
+Set `AGENT_BACKEND=slurm` in `.env` to make every agent move a job. Admins then
+get a **Cluster** link in the header showing `sinfo`, `squeue` and `sacct` live.
 
 ## Ways to sign in
 
@@ -78,15 +104,17 @@ and edit scenarios, rounds and the prepared answers, and see who has played.
 python manage.py test tests --settings tests.settings
 ```
 
-146 tests: the team's sign-in tests, plus mine for the simulation, the
-grader, each way of signing in, and running under a folder of another site.
+164 tests: the team's sign-in tests, plus mine for the simulation, the
+grader, each way of signing in, the stand-in SLURM scheduler, and running
+under a folder of another site.
 
 ## Layout
 
 ```
 app/          settings, routes, sign-in page view
 accounts/     users and every way of signing in
-simulation/   scenarios, runs, the agent back end, the grader, the report
+simulation/   scenarios, runs, the agent back ends, the job script, the grader, the report
+fakeslurm/    the stand-in SLURM scheduler
 pages/        HTML templates; pages/assets has the CSS, scripts and logo
 tests/        unit and integration tests
 serve.py      starts the app

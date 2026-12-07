@@ -13,4 +13,5 @@ urlpatterns = [
     path("results", views.results, name="results"),
     path("results/report.pdf", views.report_pdf, name="report_pdf"),
     path("api/runs/current", views.api_current_run, name="api_current_run"),
+    path("cluster", views.cluster, name="cluster"),
 ]

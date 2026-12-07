@@ -5,11 +5,18 @@ job: submit() starts it and returns a job id, status() says how far along it
 is, result() returns the finished move. That is how a GPU cluster works too,
 so a real back end can replace the prepared one without touching any page.
 """
+import json
+import os
+import shlex
+import subprocess
 import time
+import uuid
 from dataclasses import dataclass
+from pathlib import Path
 
 from django.conf import settings
 
+import fakeslurm.core
 from simulation.models import ScenarioRound
 
 
@@ -61,24 +68,111 @@ class PreparedBackend(AgentBackend):
         )
 
 
-class SlurmBackend(AgentBackend):
-    """Real models on a GPU cluster, through the SLURM job scheduler. NOT WRITTEN.
+POSTURES = {
+    "hawk": "Hawkish: leans toward deterrence, firm signals and escalation.",
+    "dove": "Dovish: leans toward diplomacy, off-ramps and de-escalation.",
+}
 
-    What each method would do once there is a cluster account to test against:
-      submit()  run `sbatch` with a job script that loads the model and writes
-                the move to a file; the job id is the number sbatch prints.
-      status()  run `squeue` / `sacct` for that job id and map PENDING to
-                "queued", RUNNING to "running", COMPLETED to "done", and
-                anything else to "failed".
-      result()  read the output file the job wrote.
-    It needs: an account on the cluster, an SSH key for this app, a model
-    chosen and downloaded there, and the cluster owner's permission.
+# SLURM's job states, in the app's four words.
+SLURM_STATES = {
+    "PENDING": "queued", "CONFIGURING": "queued", "REQUEUED": "queued", "SUSPENDED": "queued",
+    "RUNNING": "running", "COMPLETING": "running",
+    "COMPLETED": "done",
+}
+
+
+class SlurmBackend(AgentBackend):
+    """Each move is a job on a SLURM cluster.
+
+      submit()  writes the request to a file and runs `sbatch` on the job
+                script simulation/jobs/agent_move.py.
+      status()  runs `sacct` for that job number.
+      result()  reads the result file the job wrote.
+
+    By default the commands are the stand-in scheduler in fakeslurm/, which
+    runs the jobs on this computer. Setting SLURM_COMMAND to a real cluster's
+    commands is all that changes here, but two things must be true there
+    first: the spool folder is on a disk the cluster's nodes can also see,
+    and agent_move.py's generate() calls a real model.
     """
 
     name = "slurm"
+    JOB_SCRIPT = Path(__file__).resolve().parent / "jobs" / "agent_move.py"
+
+    def command(self, name, *args):
+        if settings.SLURM_COMMAND:
+            prefix = shlex.split(settings.SLURM_COMMAND) + [name]  # e.g. "ssh me@cluster" -> ssh me@cluster sbatch ...
+        else:
+            prefix = [fakeslurm.core.python_exe(), "-m", "fakeslurm", name]
+        done = subprocess.run(
+            prefix + [str(arg) for arg in args], capture_output=True, text=True, timeout=20,
+            cwd=settings.BASE_DIR, env={**os.environ, "FAKESLURM_HOME": str(settings.SLURM_SPOOL),
+                                        "FAKESLURM_GPUS": str(settings.FAKE_SLURM_GPUS)},
+            **fakeslurm.core.quiet_flags(),
+        )
+        if done.returncode != 0:
+            raise RuntimeError(f"{name} failed: {done.stderr.strip() or done.stdout.strip()}")
+        return done.stdout
+
+    def paths(self, request_id):
+        spool = Path(settings.SLURM_SPOOL)
+        for folder in ("requests", "results", "logs"):
+            (spool / folder).mkdir(parents=True, exist_ok=True)
+        return spool / "requests" / f"{request_id}.json", spool / "results" / f"{request_id}.json"
 
     def submit(self, scenario_round, agent):
-        raise NotImplementedError("The SLURM back end is not written. Set AGENT_BACKEND=prepared.")
+        request_id = uuid.uuid4().hex
+        request, result = self.paths(request_id)
+        request.write_text(json.dumps({
+            "agent": agent,
+            "posture": POSTURES[agent],
+            "scenario": scenario_round.scenario.title,
+            "round": scenario_round.number,
+            "title": scenario_round.title,
+            "description": scenario_round.description,
+            # What the stand-in model answers with. A real model would ignore these.
+            "prepared": {
+                "text": getattr(scenario_round, f"{agent}_move"),
+                "score": getattr(scenario_round, f"{agent}_score"),
+            },
+            "stand_in_seconds": settings.PREPARED_DELAY_SECONDS,
+        }), encoding="utf-8")
+        printed = self.command(
+            "sbatch", "--parsable", f"--job-name=pl-{agent}",
+            f"--output={Path(settings.SLURM_SPOOL) / 'logs' / 'slurm-%j.out'}",
+            self.JOB_SCRIPT, request, result,
+        )
+        number = printed.strip().split(";")[0]  # "1234" or "1234;clustername"
+        if not number.isdigit():
+            raise RuntimeError(f"sbatch did not print a job number: {printed!r}")
+        return f"slurm:{number}:{request_id}"
+
+    def status(self, job_id):
+        _, number, request_id = job_id.split(":")
+        printed = self.command("sacct", "-X", "-n", "-P", "-j", number, "--format=State").strip()
+        if not printed:
+            return "queued"  # a real cluster's accounting can lag a moment behind sbatch
+        state = printed.splitlines()[0].split("|")[0].split()[0]  # "CANCELLED by 1000" -> CANCELLED
+        status = SLURM_STATES.get(state, "failed")
+        if status == "done" and not self.paths(request_id)[1].exists():
+            return "failed"  # the job says it finished but left no answer
+        return status
+
+    def result(self, job_id):
+        _, _, request_id = job_id.split(":")
+        request, result = self.paths(request_id)
+        data = json.loads(result.read_text(encoding="utf-8"))
+        request.unlink(missing_ok=True)
+        result.unlink(missing_ok=True)
+        return AgentResult(text=str(data["text"]), score=max(0, min(100, int(data["score"]))))
+
+    def overview(self):
+        """What the cluster looks like right now, for the admin's Cluster page."""
+        return {
+            "sinfo": self.command("sinfo"),
+            "squeue": self.command("squeue"),
+            "sacct": self.command("sacct", "--format=JobID,JobName,State,ExitCode,Elapsed,Start"),
+        }
 
 
 BACKENDS = {backend.name: backend for backend in (PreparedBackend, SlurmBackend)}

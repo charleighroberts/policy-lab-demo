@@ -35,7 +35,7 @@ tests cannot affect each other through the database.
 | --- | --- | --- |
 | Email | `django.core.mail.outbox` | Django's test runner switches to in-memory mail by itself. Every test starts with an empty outbox. The app must send mail only through `django.core.mail`. |
 | Time | `tests.support.clock.frozen_time` | Stops the clock; the test moves it with `advance()`. |
-| The GPU cluster | Not written yet | `tests/support/slurm.py` is a stub. See below. |
+| The GPU cluster | `fakeslurm/` | A stand-in SLURM scheduler that runs jobs on this computer. See below. |
 
 ### Email
 
@@ -64,19 +64,16 @@ For this to work, application code must get the time from
 reach `from django.utils.timezone import now`, `datetime.datetime.now()`, or the
 database's own clock.
 
-### The GPU cluster (stub)
+### The GPU cluster
 
-`tests/support/slurm.py` is a stub. The application has no SLURM code yet, and
-the team has not decided how the SLURM service will reach the cluster, so there
-is nothing for a fake to copy. `FakeSlurm` raises `NotImplementedError` if used.
-
-When the real SLURM service is added, replace the stub with a fake that has the
-same methods and lets a test choose the answers.
+`fakeslurm/` is a stand-in for the SLURM scheduler: `sbatch`, `squeue`, `sacct`,
+`scancel` and `sinfo`, with jobs that really run as short processes on this
+computer. Point it at a throwaway folder in a test with the `SLURM_SPOOL`
+setting (see `tests/integration/test_slurm_backend.py`). The model inside the
+job is still a stand-in that returns the prepared answer.
 
 ## Not here yet
 
-- **A stand-in for the GPU cluster.** See the stub above. Tests that need
-  agent or grader output cannot be written until it exists.
 - **A database chosen by the application.** Tests use a throwaway SQLite
   database until `app/settings.py` defines one.
 - **A PostgreSQL job in CI.** Cases about two requests arriving at the same

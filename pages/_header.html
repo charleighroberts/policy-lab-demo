@@ -15,9 +15,9 @@
         {% endif %}
         <!-- API call #1 (assets/main.js) fills this in. -->
         <p class="session__email" data-signed-in-email></p>
-        {% if user.is_staff %}<a class="header-action" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        {% if user.is_staff %}<a class="header-action" href="{% url 'admin:index' %}">Admin</a>{% if agent_backend == "slurm" %}<a class="header-action" href="{% url 'cluster' %}">Cluster</a>{% endif %}{% endif %}
         {% if can_restart %}<button class="header-action" type="button" data-open-popup="restart">Restart simulation</button>{% endif %}
         <button class="header-action" type="button" data-sign-out-api>Sign out</button>
       </div>
     </header>
-    <p class="demo-note">Demo build: the agents’ moves are prepared answers and the grader is a rule-based stand-in, not an AI model.</p>
+    <p class="demo-note">{% if agent_backend == "slurm" %}Demo build: each agent’s move is a job on a stand-in SLURM queue that returns a prepared answer. The grader is a set of rules. No AI model runs.{% else %}Demo build: the agents’ moves are prepared answers and the grader is a rule-based stand-in, not an AI model.{% endif %}</p>

@@ -1,7 +1,8 @@
 """Simulation pages. The numbers (#2, #4, ...) are the API calls the page mockups asked for."""
 from functools import wraps
 
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -9,6 +10,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from simulation import grader, report, services
+from simulation.agents import get_backend
 from simulation.models import Run, Scenario
 
 
@@ -29,6 +31,11 @@ def signed_in_page(view):
         request.session.modified = True
         return view(request, *args, **kwargs)
     return wrapper
+
+
+def build_info(request):
+    """For every page: which agent back end is in use (pages/_header.html says so)."""
+    return {"agent_backend": settings.AGENT_BACKEND}
 
 
 STANCES = {"hawk": "Escalation-leaning", "dove": "De-escalation-leaning"}
@@ -214,4 +221,18 @@ def api_current_run(request):
         "finished": run.is_finished,
         "opponents": run.agents,
         "history": services.history(run),
+    })
+
+
+@require_GET
+@signed_in_page
+def cluster(request):
+    """Admins only: what the job queue looks like right now (sinfo, squeue, sacct)."""
+    backend = get_backend()
+    if not request.user.is_staff or not hasattr(backend, "overview"):
+        raise Http404
+    return render(request, "cluster.html", {
+        **backend.overview(),
+        "stand_in": not settings.SLURM_COMMAND,
+        "gpus": settings.FAKE_SLURM_GPUS,
     })

@@ -51,9 +51,9 @@ class BackendTests(SimpleTestCase):
         with self.assertRaises(ValueError):
             get_backend()
 
-    def test_slurm_back_end_says_it_is_not_written(self):
-        with self.assertRaises(NotImplementedError):
-            SlurmBackend().submit(None, "hawk")
+    @override_settings(AGENT_BACKEND="slurm")
+    def test_slurm_back_end_can_be_chosen(self):
+        self.assertIsInstance(get_backend(), SlurmBackend)
 
     @override_settings(PREPARED_DELAY_SECONDS=60)
     def test_prepared_job_is_running_until_its_delay_passes(self):

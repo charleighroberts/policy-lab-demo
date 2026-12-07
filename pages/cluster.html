@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!--
+  cluster.html: Admins only. What the SLURM job queue looks like right now.
+  The three boxes are the output of the real command names: sinfo, squeue, sacct.
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}
+  <meta http-equiv="refresh" content="5">
+  <title>Cluster — DSU Policy Lab</title>
+</head>
+<body>
+  <div class="page">
+{% include "_header.html" %}
+
+    <main class="workspace workspace--single">
+      <div class="main-col">
+        <section class="summary" aria-labelledby="cluster-title">
+          <p class="eyebrow">Admin</p>
+          <h1 class="summary__title" id="cluster-title">Job queue</h1>
+          <p class="summary__text">{% if stand_in %}This is the stand-in SLURM scheduler running on this computer, with {{ gpus }} pretend GPU{{ gpus|pluralize }}. Each agent’s move is one job; when every GPU is busy, new jobs wait.{% else %}This is the cluster the app is connected to.{% endif %} The page refreshes every 5 seconds.</p>
+        </section>
+
+        <section class="card detail-card" aria-labelledby="sinfo-title">
+          <h2 class="detail-card__title" id="sinfo-title">sinfo: the nodes</h2>
+          <pre class="terminal">{{ sinfo }}</pre>
+        </section>
+        <section class="card detail-card" aria-labelledby="squeue-title">
+          <h2 class="detail-card__title" id="squeue-title">squeue: jobs waiting (PD) and running (R)</h2>
+          <pre class="terminal">{{ squeue }}</pre>
+        </section>
+        <section class="card detail-card" aria-labelledby="sacct-title">
+          <h2 class="detail-card__title" id="sacct-title">sacct: every job from the last day</h2>
+          <pre class="terminal">{{ sacct }}</pre>
+        </section>
+
+        <a class="text-link" href="{% url 'main' %}">Back to the simulation</a>
+      </div>
+    </main>
+
+    <footer class="sim-footer">
+      <p>A Dakota State University student project.</p>
+    </footer>
+  </div>
+
+{% include "_popups.html" %}
+</body>
+</html>

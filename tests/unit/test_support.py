@@ -10,7 +10,6 @@ from django.utils import timezone
 
 from tests.support.clock import START, frozen_time
 from tests.support.runner import NonEmptyRunner
-from tests.support.slurm import FakeSlurm
 
 
 class RunnerTests(SimpleTestCase):
@@ -73,9 +72,3 @@ class ClockTests(SimpleTestCase):
         with frozen_time() as clock:
             with self.assertRaises(ValueError):
                 clock.advance(seconds=-1)
-
-
-class FakeSlurmTests(SimpleTestCase):
-    def test_it_is_a_stub_until_the_slurm_service_exists(self):
-        with self.assertRaises(NotImplementedError):
-            FakeSlurm()
