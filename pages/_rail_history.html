@@ -1,0 +1,9 @@
+        <p class="eyebrow">Previous rounds</p>
+        {% for row in history %}
+        <p class="history-row">
+          <span class="history-row__round">Round {{ row.number }}</span>
+          <span class="history-row__scores">You {{ row.you }}{% if run.has_hawk %} · Hawk {{ row.hawk|default_if_none:"–" }}{% endif %}{% if run.has_dove %} · Dove {{ row.dove|default_if_none:"–" }}{% endif %}</span>
+        </p>
+        {% empty %}
+        <p class="rail__text rail__text--faint">None yet.</p>
+        {% endfor %}

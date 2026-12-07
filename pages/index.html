@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!--
+  index.html: Sign-in page.
+  Which ways in are shown depends on the settings (app/views.py home):
+    magic link by email  POST /api/auth/request-link (API call #8), assets/index.js
+    Try the demo         POST /auth/guest
+    Google               GET  /login/google/
+    Developer            GET  /auth/dev-login
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}{% load static %}
+  <title>{% if magic_links %}Get your invite{% else %}Sign in{% endif %} — DSU Policy Lab</title>
+</head>
+<body>
+  <main class="page page--split">
+
+    <!-- University identity -->
+    <aside class="brand-panel">
+      <div class="brand-panel__name">
+        <div class="brand-panel__accent" aria-hidden="true"></div>
+        <p class="brand-panel__school">Dakota State University</p>
+      </div>
+
+      <div class="brand-panel__message">
+        <div class="brand-panel__logo-wrap">
+          <img class="brand-panel__logo" src="{% static 'dsu-logo.png' %}" alt="Dakota State University logo">
+        </div>
+
+        <div class="brand-panel__copy">
+          <h2 class="brand-panel__headline">Your next<br>connection<br>starts here.</h2>
+          <p class="brand-panel__tagline">One link. A world of possibilities.</p>
+        </div>
+      </div>
+
+      <div class="brand-panel__project">
+        <span class="brand-panel__dot" aria-hidden="true"></span>
+        <p class="brand-panel__project-text">BUILT BY STUDENTS. FOR STUDENTS.</p>
+      </div>
+    </aside>
+
+    <!-- Access -->
+    <section class="access">
+      <div class="context">
+        <span class="context__accent" aria-hidden="true"></span>
+        <p class="context__label">{% if magic_links %}Student invitation{% else %}Public demo{% endif %}</p>
+      </div>
+
+      <div class="form-area">
+        {% if magic_links %}
+        <!-- assets/index.js sends this to POST /api/auth/request-link (API call #8) with fetch(). -->
+        <form class="invite-form" id="invite-form" method="post" action="{% url 'request_link' %}">
+          <div class="intro">
+            <p class="eyebrow">Your DSU Policy Lab simulation connection</p>
+            <h1 class="intro__title">Get your invite.</h1>
+            <p class="intro__lede">Enter your student email and we’ll send you a magic link to get started in the new political crisis simulation by the DSU Policy Lab.</p>
+          </div>
+
+          <div class="fields">
+            <div class="field">
+              <label class="field__label" for="student-email">Student email</label>
+              <div class="field__input-wrap">
+                <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="16" x="2" y="4" rx="2"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+                <input class="field__input" id="student-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@trojans.dsu.edu" required>
+              </div>
+              <p class="field__hint" id="email-hint" role="status" aria-live="polite">Use your university email address.</p>
+            </div>
+
+            <button class="submit" type="submit">
+              <span>Receive invite</span>
+              <svg class="submit__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="reassurance">
+            <svg class="reassurance__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            <p class="reassurance__text">Check your inbox, click your link, and you’re in.<br>No password to create or remember.</p>
+          </div>
+        </form>
+        {% else %}
+        <div class="invite-form">
+          <div class="intro">
+            <p class="eyebrow">DSU Policy Lab simulation</p>
+            <h1 class="intro__title">Try the simulation.</h1>
+            <p class="intro__lede">Respond to a political or cyber crisis, round by round, then see what a hawkish and a dovish AI agent did and how a grader scored all of you.</p>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if guest_access or google or dev_login %}
+        <div class="other-ways" id="other-ways">
+          {% if magic_links %}<p class="other-ways__label">Or, without a DSU email</p>{% endif %}
+          {% if message %}<p class="field__hint" data-state="error" role="alert">{{ message }}</p>{% endif %}
+          {% if guest_access %}
+          <form method="post" action="{% url 'guest_login' %}">
+            {% csrf_token %}
+            <button class="submit{% if magic_links %} submit--quiet{% endif %}" type="submit" id="guest-sign-in">
+              <span>Try the demo as a guest</span>
+              <svg class="submit__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </form>
+          <p class="field__hint">No account needed. A guest’s work is deleted after two days.</p>
+          {% endif %}
+          {% if google %}
+          <a class="submit submit--quiet" href="{% url 'google_start' %}" id="google-sign-in">Sign in with Google</a>
+          {% endif %}
+          {% if dev_login %}
+          <p class="field__hint"><a href="{% url 'dev_login' %}" id="dev-sign-in">Developer sign-in</a></p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <footer class="footer">
+        <p class="footer__text">A Dakota State University student project.</p>
+        <p class="footer__status" id="server-status" role="status">Checking server connection…</p>
+      </footer>
+    </section>
+
+  </main>
+
+  <script src="{% static 'sim.js' %}"></script>
+  <script type="module" src="{% static 'index.js' %}"></script>
+</body>
+</html>

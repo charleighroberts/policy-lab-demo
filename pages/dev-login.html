@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!--
+  dev-login.html: Developer sign-in. Only exists while DJANGO_DEV_LOGIN_CODE is set.
+  The passcode opens one fixed admin account; it can't sign in as anyone else.
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}{% load static %}
+  <meta name="robots" content="noindex">
+  <title>Developer sign-in — DSU Policy Lab</title>
+</head>
+<body>
+  <main class="page page--split">
+    <aside class="brand-panel">
+      <div class="brand-panel__name">
+        <div class="brand-panel__accent" aria-hidden="true"></div>
+        <p class="brand-panel__school">Dakota State University</p>
+      </div>
+      <div class="brand-panel__message">
+        <div class="brand-panel__logo-wrap">
+          <img class="brand-panel__logo" src="{% static 'dsu-logo.png' %}" alt="Dakota State University logo">
+        </div>
+      </div>
+      <div class="brand-panel__project">
+        <span class="brand-panel__dot" aria-hidden="true"></span>
+        <p class="brand-panel__project-text">BUILT BY STUDENTS. FOR STUDENTS.</p>
+      </div>
+    </aside>
+
+    <section class="access">
+      <div class="context">
+        <span class="context__accent" aria-hidden="true"></span>
+        <p class="context__label">Project team only</p>
+      </div>
+
+      <div class="form-area">
+        <form class="invite-form" method="post" action="{% url 'dev_login' %}">
+          {% csrf_token %}
+          <div class="intro">
+            <p class="eyebrow">DSU Policy Lab simulation</p>
+            <h1 class="intro__title">Developer sign-in.</h1>
+            <p class="intro__lede">Enter the developer passcode. It opens the admin account, which can add and edit scenarios.</p>
+          </div>
+
+          <div class="fields">
+            <div class="field">
+              <label class="field__label" for="dev-code">Passcode</label>
+              <div class="field__input-wrap">
+                <input class="field__input" id="dev-code" name="code" type="password" autocomplete="off" required autofocus>
+              </div>
+              {% if problem == "locked" %}
+              <p class="field__hint" data-state="error" role="alert">Too many wrong passcodes. Try again in ten minutes.</p>
+              {% elif problem == "wrong" %}
+              <p class="field__hint" data-state="error" role="alert">That passcode is not right.</p>
+              {% endif %}
+            </div>
+
+            <button class="submit" type="submit"><span>Sign in</span></button>
+          </div>
+          <p class="field__hint"><a href="{% url 'home' %}">Back to the sign-in page</a></p>
+        </form>
+      </div>
+
+      <footer class="footer">
+        <p class="footer__text">A Dakota State University student project.</p>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

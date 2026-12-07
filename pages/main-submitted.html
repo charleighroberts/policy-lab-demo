@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!--
+  main-submitted.html: Main page, after submit.
+  Popups on this page: Restart confirmation, Signed out, Session timed out
+
+  The server fills in the round (simulation/views.py submitted):
+  #3  your move, each agent's move, the grader's scores and feedback
+  #5  POST /main/next   "Next round" (or "See your results" after the last round)
+  #6  POST /main/restart
+
+  While an agent's job is still running the page reloads itself every 2 seconds.
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}
+  {% if not agents_done %}<meta http-equiv="refresh" content="2">{% endif %}
+  <title>Round scores — DSU Policy Lab</title>
+</head>
+<body>
+  <div class="page">
+{% include "_header.html" %}
+
+    <main class="workspace">
+      <div class="main-col">
+
+        <!-- Scenario for this round -->
+        <section class="scenario" aria-labelledby="scenario-title">
+          <div class="scenario__meta">
+            <p class="eyebrow">{{ scenario.title }} · Round {{ play.number }}</p>
+            <p class="scenario__updated">Updated {{ round.updated_at|date:"M j, Y" }}</p>
+          </div>
+          <h1 class="scenario__title" id="scenario-title">{{ round.title }}</h1>
+          <p class="scenario__body">{{ round.description|linebreaksbr }}</p>
+        </section>
+
+        <!-- Your submitted move (collapsed to one line; Expand shows all of it) -->
+        <div class="submitted-move">
+          <div class="submitted-move__id">
+            <svg viewBox="0 0 14 14" fill="none" stroke="#003DA5" stroke-width="1.16667" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.91667 7L5.25 9.33333L11.0833 4.08333"/>
+            </svg>
+            <span class="identity__name">Your move</span>
+            <span class="identity__stance">· Submitted</span>
+          </div>
+          <p class="submitted-move__text" id="submitted-move-text">{{ play.move_text }}</p>
+          <button class="text-link submitted-move__toggle" type="button" data-expand aria-expanded="false" aria-controls="submitted-move-text">Expand</button>
+        </div>
+
+        <!-- What each AI did this round -->
+        <div class="opponent-cards">
+          {% for agent in opponents %}
+          <section class="card opponent-card" aria-label="{{ agent.name }} move">
+            <div class="identity">
+              <span class="dot dot--{{ agent.key }}" aria-hidden="true"></span>
+              <h2 class="identity__name">{{ agent.name }}</h2>
+              <p class="identity__stance">· {{ agent.stance }}</p>
+            </div>
+            {% if agent.move.status == "done" %}
+            <p class="opponent-card__move">{{ agent.move.text|linebreaksbr }}</p>
+            {% elif agent.move.status == "failed" %}
+            <p class="opponent-card__move">This agent could not produce a move this round.</p>
+            {% else %}
+            <p class="opponent-card__move" role="status">Still writing its move…</p>
+            {% endif %}
+            <div class="opponent-card__spacer"></div>
+            <hr class="divider">
+            <p class="opponent-card__score">Grader score this round <strong>{{ agent.move.score|default_if_none:"—" }}</strong></p>
+          </section>
+          {% endfor %}
+        </div>
+
+        <div class="action-row">
+          <p class="action-row__note">Round {{ play.number }} complete · {% if is_last_round %}that was the last round{% else %}{{ rounds_left }} round{{ rounds_left|pluralize }} remaining{% endif %}</p>
+          {% if agents_done %}
+          <form method="post" action="{% url 'next_round' %}">
+            {% csrf_token %}
+            <button class="btn" type="submit">
+              {% if is_last_round %}See your results{% else %}Next round{% endif %}
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.75 9H14.25M9.75 13.5L14.25 9L9.75 4.5"/>
+              </svg>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Grader rail -->
+      <aside class="card rail" aria-labelledby="grader-title">
+        <p class="eyebrow">Grader</p>
+        <h2 class="rail__title" id="grader-title">Round {{ play.number }} scores</h2>
+        <p class="rail__text">Scored against the rubric. The grader does not take questions.</p>
+
+        <hr class="divider">
+
+        <div class="score">
+          <div class="score__label">
+            <span class="score__player"><span class="dot dot--you" aria-hidden="true"></span>You</span>
+            <p class="score__value">{{ play.score }}</p>
+          </div>
+          <div class="bar"><div class="bar__fill bar__fill--you" style="width: {{ play.score }}%"></div></div>
+        </div>
+        {% for agent in opponents %}
+        <div class="score">
+          <div class="score__label">
+            <span class="score__player"><span class="dot dot--{{ agent.key }}" aria-hidden="true"></span>{{ agent.name }}</span>
+            {% if agent.move.score is not None %}
+            <p class="score__value">{{ agent.move.score }}</p>
+            {% else %}
+            <p class="score__value score__value--empty">—</p>
+            {% endif %}
+          </div>
+          <div class="bar">{% if agent.move.score is not None %}<div class="bar__fill bar__fill--{{ agent.key }}" style="width: {{ agent.move.score }}%"></div>{% endif %}</div>
+        </div>
+        {% endfor %}
+
+        <hr class="divider">
+
+        <p class="eyebrow">Feedback on your move</p>
+        <p class="rail__text rail__text--ink">{{ play.feedback }}</p>
+        {% for item in play.criteria %}
+        <p class="history-row">
+          <span class="history-row__round">{{ item.name }}</span>
+          <span class="history-row__scores">{{ item.score }}</span>
+        </p>
+        {% endfor %}
+
+        <hr class="divider">
+
+{% include "_rail_history.html" %}
+      </aside>
+    </main>
+
+    <footer class="sim-footer">
+      <p>A Dakota State University student project.</p>
+    </footer>
+  </div>
+
+{% include "_popups.html" %}
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!--
+  main.html: Main page, before submit (Figma frame 11:6)
+  Popups on this page: Restart confirmation (109:4), Signed out (56:2), Session timed out (53:2)
+
+  The server fills in the round (simulation/views.py main_page). The numbered
+  API calls from the mockup are now:
+  #1  GET  /api/me               Signed-in name in the header - assets/main.js
+  #2  round counter and history  filled in by the server; also GET /api/runs/current
+  #3  this round's scenario      filled in by the server
+  #4  POST /main/move            "Submit move", then /main/submitted
+  #6  POST /main/restart         "Restart simulation" in the popup
+  #7  POST /api/auth/logout      "Sign out" - assets/main.js
+  #9  POST /api/session/ping     Keep-alive while active - assets/main.js
+
+  Preview popups without waiting: /main?popup=restart | ?popup=signed-out | ?popup=afk
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}
+  <title>Your move — DSU Policy Lab</title>
+</head>
+<body>
+  <div class="page">
+{% include "_header.html" %}
+
+    <main class="workspace">
+      <div class="main-col">
+
+        <!-- Scenario for this round -->
+        <section class="scenario" aria-labelledby="scenario-title">
+          <div class="scenario__meta">
+            <p class="eyebrow">{{ scenario.title }} · Round {{ play.number }}</p>
+            <p class="scenario__updated">Updated {{ round.updated_at|date:"M j, Y" }}</p>
+          </div>
+          <h1 class="scenario__title" id="scenario-title">{{ round.title }}</h1>
+          <p class="scenario__body">{{ round.description|linebreaksbr }}</p>
+        </section>
+
+        <!-- Your move -->
+        <form class="card move" aria-labelledby="move-title" method="post" action="{% url 'submit_move' %}">
+          {% csrf_token %}
+          <div class="move__header">
+            <h2 class="move__title" id="move-title">Your move</h2>
+            <p class="hint">
+              <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.16667" aria-hidden="true">
+                <path d="M4.08333 6.41667H9.91667C10.561 6.41667 11.0833 6.939 11.0833 7.58333V11.0833C11.0833 11.7277 10.561 12.25 9.91667 12.25H4.08333C3.439 12.25 2.91667 11.7277 2.91667 11.0833V7.58333C2.91667 6.939 3.439 6.41667 4.08333 6.41667Z"/>
+                <path d="M4.66667 6.41667V4.08333C4.66667 3.4645 4.9125 2.871 5.35008 2.43342C5.78767 1.99583 6.38116 1.75 7 1.75C7.61884 1.75 8.21233 1.99583 8.64992 2.43342C9.0875 2.871 9.33333 3.4645 9.33333 4.08333V6.41667" stroke-linecap="round"/>
+              </svg>
+              Opponents reveal after you submit
+            </p>
+          </div>
+
+          <textarea class="move-input" id="move-text" name="move" aria-label="Your move" required maxlength="{{ max_chars }}"
+            placeholder="Describe your response: who you brief, what you authorize, and what you hold back. Be specific about timing."></textarea>
+
+          <div class="action-row">
+            <p class="action-row__note"{% if empty_error %} data-state="error" role="alert"{% endif %}>{% if empty_error %}Write your move before submitting.{% else %}You can’t edit a move after submitting.{% endif %}</p>
+            <button class="btn" type="submit">
+              Submit move
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.75 9H14.25M9.75 13.5L14.25 9L9.75 4.5"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Opponents (locked until you submit). Their jobs started when this page first opened. -->
+        {% for agent in opponents %}
+        <div class="card opponent-row">
+          <div class="identity">
+            <span class="dot dot--{{ agent.key }}" aria-hidden="true"></span>
+            <p class="identity__name">{{ agent.name }}</p>
+            <p class="identity__stance">· {{ agent.stance }}</p>
+          </div>
+          <p class="hint">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.16667" aria-hidden="true">
+              <path d="M4.08333 6.41667H9.91667C10.561 6.41667 11.0833 6.939 11.0833 7.58333V11.0833C11.0833 11.7277 10.561 12.25 9.91667 12.25H4.08333C3.439 12.25 2.91667 11.7277 2.91667 11.0833V7.58333C2.91667 6.939 3.439 6.41667 4.08333 6.41667Z"/>
+              <path d="M4.66667 6.41667V4.08333C4.66667 3.4645 4.9125 2.871 5.35008 2.43342C5.78767 1.99583 6.38116 1.75 7 1.75C7.61884 1.75 8.21233 1.99583 8.64992 2.43342C9.0875 2.871 9.33333 3.4645 9.33333 4.08333V6.41667" stroke-linecap="round"/>
+            </svg>
+            Waiting on your move
+          </p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Grader rail -->
+      <aside class="card rail" aria-labelledby="grader-title">
+        <p class="eyebrow">Grader</p>
+        <h2 class="rail__title" id="grader-title">Scores after each round</h2>
+        <p class="rail__text">The grader scores every player’s move against the rubric once you submit.</p>
+
+        <hr class="divider">
+
+        <!-- Empty until the round is scored (matches the design: dash + empty track) -->
+        <div class="score">
+          <div class="score__label">
+            <span class="score__player"><span class="dot dot--you" aria-hidden="true"></span>You</span>
+            <p class="score__value score__value--empty">—</p>
+          </div>
+          <div class="bar"></div>
+        </div>
+        {% for agent in opponents %}
+        <div class="score">
+          <div class="score__label">
+            <span class="score__player"><span class="dot dot--{{ agent.key }}" aria-hidden="true"></span>{{ agent.name }}</span>
+            <p class="score__value score__value--empty">—</p>
+          </div>
+          <div class="bar"></div>
+        </div>
+        {% endfor %}
+
+        <hr class="divider">
+
+        <p class="rail__text rail__text--faint">Round {{ play.number }} scores and feedback appear here once you submit your move.</p>
+
+        <hr class="divider">
+
+{% include "_rail_history.html" %}
+      </aside>
+    </main>
+
+    <footer class="sim-footer">
+      <p>A Dakota State University student project.</p>
+    </footer>
+  </div>
+
+{% include "_popups.html" %}
+</body>
+</html>

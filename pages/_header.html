@@ -1,0 +1,23 @@
+{% load static %}    <header class="sim-header">
+      <div class="brand">
+        <img class="brand__logo" src="{% static 'dsu-logo.png' %}" alt="">
+        <p class="brand__school">Dakota State University</p>
+        <span class="brand__divider" aria-hidden="true"></span>
+        <p class="brand__product">POLICY LAB SIMULATION</p>
+      </div>
+
+      <div class="session">
+        {% if pill %}
+        <div class="round-pill">
+          <span class="round-pill__mark" aria-hidden="true"></span>
+          <span>{{ pill }}</span>
+        </div>
+        {% endif %}
+        <!-- API call #1 (assets/main.js) fills this in. -->
+        <p class="session__email" data-signed-in-email></p>
+        {% if user.is_staff %}<a class="header-action" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        {% if can_restart %}<button class="header-action" type="button" data-open-popup="restart">Restart simulation</button>{% endif %}
+        <button class="header-action" type="button" data-sign-out-api>Sign out</button>
+      </div>
+    </header>
+    <p class="demo-note">Demo build: the agents’ moves are prepared answers and the grader is a rule-based stand-in, not an AI model.</p>

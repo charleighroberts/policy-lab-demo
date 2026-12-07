@@ -1,0 +1,4 @@
+Django==5.2.19
+whitenoise==6.12.0
+waitress==3.0.2
+reportlab==4.4.4

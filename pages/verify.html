@@ -1,0 +1,82 @@
+{% load static %}<!DOCTYPE html>
+<!--
+  verify.html: opened by the magic link (GET /auth/verify?token=...).
+  No JavaScript or auto-submit on purpose, so email link scanners can't use the link up.
+  Asset paths start with "/" because this page is served under /auth/.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Sign in — DSU Policy Lab</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@600;700&family=Inter:wght@400;500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'sim.css' %}">
+</head>
+<body>
+  <main class="page page--split">
+
+    <!-- University identity -->
+    <aside class="brand-panel">
+      <div class="brand-panel__name">
+        <div class="brand-panel__accent" aria-hidden="true"></div>
+        <p class="brand-panel__school">Dakota State University</p>
+      </div>
+
+      <div class="brand-panel__message">
+        <div class="brand-panel__logo-wrap">
+          <img class="brand-panel__logo" src="{% static 'dsu-logo.png' %}" alt="Dakota State University logo">
+        </div>
+
+        <div class="brand-panel__copy">
+          <h2 class="brand-panel__headline">Your next<br>connection<br>starts here.</h2>
+          <p class="brand-panel__tagline">One link. A world of possibilities.</p>
+        </div>
+      </div>
+
+      <div class="brand-panel__project">
+        <span class="brand-panel__dot" aria-hidden="true"></span>
+        <p class="brand-panel__project-text">BUILT BY STUDENTS. FOR STUDENTS.</p>
+      </div>
+    </aside>
+
+    <!-- Finish signing in -->
+    <section class="access">
+      <div class="context">
+        <span class="context__accent" aria-hidden="true"></span>
+        <p class="context__label">Student invitation</p>
+      </div>
+
+      <div class="confirm-area">
+        <form class="confirmation" method="post" action="{% url 'verify' %}">
+          {% csrf_token %}
+          <input type="hidden" name="token" value="{{ token }}">
+
+          <div class="intro">
+            <p class="eyebrow">Your DSU Policy Lab simulation connection</p>
+            <h1 class="intro__title">You’re almost in.</h1>
+            <p class="intro__lede">Press the button to finish signing in. The link works once, so you won’t be able to use it again afterwards.</p>
+          </div>
+
+          <button class="submit" type="submit">
+            <span>Continue to Policy Lab</span>
+            <svg class="submit__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/>
+              <path d="m12 5 7 7-7 7"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <footer class="footer">
+        <p class="footer__text">A Dakota State University student project.</p>
+      </footer>
+    </section>
+
+  </main>
+</body>
+</html>

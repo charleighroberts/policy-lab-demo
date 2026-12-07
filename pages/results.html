@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!--
+  results.html: Final results, after the last round.
+  Popups on this page: Signed out, Session timed out
+
+  The server fills in the page (simulation/views.py results):
+  #10 averages, scores by round, rubric breakdown, summaries
+  #11 GET  /results/report.pdf   "Download your report (PDF)"
+  #12 GET  /scenarios            "Start a new simulation" (starting one replaces this run)
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}
+  <title>Your results — DSU Policy Lab</title>
+</head>
+<body>
+  <div class="page">
+{% include "_header.html" %}
+
+    <main class="workspace">
+      <div class="main-col">
+
+        <!-- Summary + averages -->
+        <section class="summary" aria-labelledby="results-title">
+          <p class="eyebrow">{{ scenario.title }} · Simulation complete · {{ total_rounds }} rounds</p>
+          <h1 class="summary__title" id="results-title">Your final results</h1>
+          <p class="summary__text">{{ summary }}</p>
+
+          <div class="tiles">
+            <div class="card tile">
+              <p class="tile__player"><span class="dot dot--you" aria-hidden="true"></span>You</p>
+              <p class="tile__value">{{ averages.you }}</p>
+              <p class="tile__note">Average across {{ total_rounds }} rounds</p>
+            </div>
+            {% if run.has_hawk %}
+            <div class="card tile">
+              <p class="tile__player"><span class="dot dot--hawk" aria-hidden="true"></span>Hawkish AI</p>
+              <p class="tile__value">{{ averages.hawk|default_if_none:"—" }}</p>
+              <p class="tile__note">Average across {{ total_rounds }} rounds</p>
+            </div>
+            {% endif %}
+            {% if run.has_dove %}
+            <div class="card tile">
+              <p class="tile__player"><span class="dot dot--dove" aria-hidden="true"></span>Dovish AI</p>
+              <p class="tile__value">{{ averages.dove|default_if_none:"—" }}</p>
+              <p class="tile__note">Average across {{ total_rounds }} rounds</p>
+            </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <div class="details">
+          <!-- Scores by round -->
+          <section class="card detail-card" aria-labelledby="by-round-title">
+            <h2 class="detail-card__title" id="by-round-title">Scores by round</h2>
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th scope="col">Round</th>
+                  <th scope="col">You</th>
+                  {% if run.has_hawk %}<th scope="col">Hawkish AI</th>{% endif %}
+                  {% if run.has_dove %}<th scope="col">Dovish AI</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rounds %}
+                <tr>
+                  <td>Round {{ row.number }}</td>
+                  <td>{{ row.you }}</td>
+                  {% if run.has_hawk %}<td>{{ row.hawk|default_if_none:"—" }}</td>{% endif %}
+                  {% if run.has_dove %}<td>{{ row.dove|default_if_none:"—" }}</td>{% endif %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+
+          <!-- Rubric breakdown -->
+          <section class="card detail-card rubric" aria-labelledby="rubric-title">
+            <h2 class="detail-card__title" id="rubric-title">How you scored on the rubric</h2>
+            {% for criterion in criteria %}
+            <div class="criterion">
+              <div class="criterion__label">
+                <p class="criterion__name">
+                  {{ criterion.name }}
+                  {% if criterion.note %}<span class="criterion__note">{{ criterion.note }}</span>{% endif %}
+                </p>
+                <p class="criterion__value">{{ criterion.score }}</p>
+              </div>
+              <div class="bar"><div class="bar__fill bar__fill--you" style="width: {{ criterion.score }}%"></div></div>
+            </div>
+            {% endfor %}
+          </section>
+        </div>
+      </div>
+
+      <!-- Export rail -->
+      <aside class="card rail" aria-labelledby="export-title">
+        <p class="eyebrow">Export</p>
+        <h2 class="rail__title" id="export-title">Take your report with you</h2>
+        <p class="rail__text">Your report is cleared when you start a new simulation. Don’t forget to download it now.</p>
+
+        <a class="btn btn--block btn--download" href="{% url 'report_pdf' %}" download>
+          <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 3V11.25M12.75 7.5L9 11.25L5.25 7.5M3 14.25H15"/>
+          </svg>
+          Download your report (PDF)
+        </a>
+        <p class="rail__fine-print">Includes every round, your rubric scores, and the grader’s notes.</p>
+
+        <hr class="divider">
+
+        <p class="eyebrow">Grader summary</p>
+        <p class="rail__text rail__text--ink">{{ grader_summary }}</p>
+
+        <div class="rail__spacer"></div>
+        <hr class="divider">
+
+        <a class="new-sim" href="{% url 'scenarios' %}">Start a new simulation</a>
+      </aside>
+    </main>
+
+    <footer class="sim-footer">
+      <p>A Dakota State University student project.</p>
+    </footer>
+  </div>
+
+{% include "_popups.html" %}
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+  scenarios.html: Choose a scenario and which agents to play against.
+  Popups on this page: Signed out, Session timed out
+  POST /runs/start begins the run (API call #12) and opens /main at round 1.
+-->
+<html lang="en">
+<head>
+{% include "_head.html" %}
+  <title>Choose a scenario — DSU Policy Lab</title>
+</head>
+<body>
+  <div class="page">
+{% include "_header.html" %}
+
+    <main class="workspace workspace--single">
+      <div class="main-col">
+        <section class="summary" aria-labelledby="choose-title">
+          <p class="eyebrow">New simulation</p>
+          <h1 class="summary__title" id="choose-title">Choose a scenario</h1>
+          <p class="summary__text">Each scenario is a crisis played over several rounds. Every round you write your move, then see what the AI agents did and how the grader scored all of you.</p>
+        </section>
+
+        {% if run %}
+        <div class="card notice">
+          <p class="rail__text rail__text--ink">You have a simulation in progress: <strong>{{ run.scenario.title }}</strong>, round {{ run.current_round }}. Starting a new one clears it.</p>
+          <a class="text-link" href="{% url 'main' %}">Go back to it</a>
+        </div>
+        {% endif %}
+
+        {% if scenarios %}
+        <form class="chooser" method="post" action="{% url 'start_run' %}">
+          {% csrf_token %}
+          <fieldset class="chooser__group">
+            <legend class="eyebrow">Scenario</legend>
+            {% for scenario in scenarios %}
+            <label class="card choice">
+              <input type="radio" name="scenario" value="{{ scenario.pk }}" required{% if forloop.first %} checked{% endif %}>
+              <span class="choice__body">
+                <span class="choice__title">{{ scenario.title }}</span>
+                <span class="choice__text">{{ scenario.summary }}</span>
+                <span class="choice__meta">{{ scenario.rounds.count }} rounds</span>
+              </span>
+            </label>
+            {% endfor %}
+          </fieldset>
+
+          <fieldset class="chooser__group">
+            <legend class="eyebrow">AI agents to play against</legend>
+            <div class="chooser__row">
+              {% for value, label in opponent_choices %}
+              <label class="card choice choice--small">
+                <input type="radio" name="opponents" value="{{ value }}" required{% if forloop.first %} checked{% endif %}>
+                <span class="choice__body"><span class="choice__title">{{ label }}</span></span>
+              </label>
+              {% endfor %}
+            </div>
+            <p class="rail__text rail__text--faint">The Hawkish agent leans toward escalation. The Dovish agent leans toward de-escalation.</p>
+          </fieldset>
+
+          <div class="action-row">
+            <p class="action-row__note">You can restart or switch scenario at any time.</p>
+            <button class="btn" type="submit">
+              Start simulation
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.75 9H14.25M9.75 13.5L14.25 9L9.75 4.5"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+        {% else %}
+        <div class="card notice">
+          <p class="rail__text rail__text--ink">No scenarios are published yet. An admin can add one.</p>
+        </div>
+        {% endif %}
+      </div>
+    </main>
+
+    <footer class="sim-footer">
+      <p>A Dakota State University student project.</p>
+    </footer>
+  </div>
+
+{% include "_popups.html" %}
+</body>
+</html>
